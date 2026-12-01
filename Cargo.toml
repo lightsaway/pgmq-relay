@@ -33,7 +33,7 @@ toml = "1.1"
 humantime-serde = "1.1"
 
 # Message broker integrations
-rdkafka = { version = "0.39", features = ["cmake-build", "ssl-vendored"] }
+rdkafka = { version = "0.40", features = ["cmake-build", "ssl-vendored"] }
 lapin = "4.10"
 async-nats = "0.50"
 
