@@ -3604,9 +3604,9 @@ checksum = "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e"
 
 [[package]]
 name = "tower-resilience-circuitbreaker"
-version = "0.13.0"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "907b3e0e10be24e4b47abb41569882005025ad717ba38f735c22ec1196b72e6c"
+checksum = "9efba91d5194356563c3f483c42ce50fef60a9025b967dd820ebb61b8865fe77"
 dependencies = [
  "futures",
  "thiserror 2.0.21",
@@ -3617,9 +3617,9 @@ dependencies = [
 
 [[package]]
 name = "tower-resilience-core"
-version = "0.13.0"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25eeb90521cdd34e4ed4ba21b5492311393eac927b015ca78c94658e13f5d137"
+checksum = "306d58a4f3839070b6e3133d5a9479c475d6e8e5264eb10e79307f395383441a"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -3924,7 +3924,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
