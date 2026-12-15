@@ -49,7 +49,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/pgmq-relay /tmp/pgmq-relay
 
 # Create a new stage with a minimal image
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Install runtime dependencies
 RUN apk add --no-cache \
