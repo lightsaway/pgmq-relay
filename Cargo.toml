@@ -1,6 +1,6 @@
 [package]
 name = "pgmq-relay"
-version = "0.2.5"
+version = "0.2.6"
 edition = "2021"
 rust-version = "1.96"
 authors = ["PGMQ Relay Maintainers"]
@@ -33,9 +33,13 @@ toml = "1.1"
 humantime-serde = "1.1"
 
 # Message broker integrations
-rdkafka = { version = "0.39", features = ["cmake-build", "ssl-vendored"] }
+rdkafka = { version = "0.40", features = ["cmake-build", "ssl-vendored"] }
 lapin = "4.10"
-async-nats = "0.50"
+# The relay uses token or password authentication and does not need NKeys.
+async-nats = { version = "0.53", default-features = false, features = [
+    "aws-lc-rs", "jetstream", "websockets", "nuid",
+    "server_2_10", "server_2_11", "server_2_12", "server_2_14",
+] }
 
 # Error handling and logging
 thiserror = "2.0"
@@ -47,7 +51,7 @@ futures = "0.3"
 async-trait = "0.1"
 
 # Database
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "json", "chrono", "uuid"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "json", "chrono", "uuid"] }
 
 # CLI
 clap = { version = "4.0", features = ["derive"] }
@@ -58,7 +62,7 @@ uuid = { version = "1.0", features = ["v4"] }
 
 # Circuit breaker and error recovery
 backon = { version = "1.6", default-features = false, features = ["std", "tokio-sleep"] }
-tower-resilience-circuitbreaker = "0.13"
+tower-resilience-circuitbreaker = "0.14"
 
 # Metrics and monitoring
 prometheus = "0.14"
