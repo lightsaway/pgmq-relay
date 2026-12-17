@@ -30,7 +30,7 @@ This distinction matters operationally:
 
 ## Recommended probes
 
-Use `/health` for liveness and `/ready` for readiness. Use explicit IPv4 loopback in Alpine-based containers:
+Use `/health` for liveness and `/ready` for readiness. The release image has no shell or HTTP client. Run probes from the orchestrator or host. For the Alpine image built from source, you can also run this inside the container.
 
 ```bash
 wget -q --spider http://127.0.0.1:9090/health

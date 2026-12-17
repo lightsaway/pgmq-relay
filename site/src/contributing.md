@@ -36,9 +36,4 @@ The mdBook is the detailed source of truth. Keep the repository README short and
 
 ## Releases
 
-A version tag matching `Cargo.toml` triggers release binaries and a multi-architecture GHCR image:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
+Follow the [release checklist](./release.md) to bump the package version, verify it and push the matching tag.

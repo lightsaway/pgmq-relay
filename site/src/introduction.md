@@ -6,9 +6,9 @@ It is intended for systems that use Postgres as a transactional outbox or durabl
 
 ## What it guarantees
 
-For every fetch mode except `pop`, the relay completes a source message only after the destination broker reports success. This provides **at-least-once delivery** across the PGMQ-to-broker boundary.
+Normal reads provide **at-least-once** publishing. The relay deletes or archives each source row after a successful publish. If transformation fails, the relay completes the row only after writing it to a configured dead-letter queue. The optional `pop` mode deletes rows at fetch time and can lose messages.
 
-At-least-once means duplicates are possible. Consumers must be idempotent or deduplicate using `pgmq_msg_id`, a domain event ID, or another stable key.
+At-least-once means duplicates are possible. Consumers must be idempotent or deduplicate using a stable event ID or the pair `pgmq_queue_name` and `pgmq_msg_id`.
 
 See [Delivery Guarantees](./delivery-semantics.md) before using the relay for critical data.
 

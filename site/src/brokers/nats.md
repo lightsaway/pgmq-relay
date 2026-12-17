@@ -52,7 +52,7 @@ By default, every message uses `destination_topic` as its subject.
 destination_topic = "events.orders"
 ```
 
-To append the extracted key:
+To append the extracted key, set this option in the broker table, for example `[brokers.nats]`.
 
 ```toml
 use_key_as_subject_suffix = true

@@ -9,7 +9,7 @@ Configuration defines queues. Each queue creates one or more workers according t
   <div class="flow-arrow">broker success</div>
   <div class="flow-node"><strong>Destination broker</strong><span>Kafka, RabbitMQ, or NATS</span></div>
   <div class="flow-arrow flow-return">complete source</div>
-  <div class="flow-node"><strong>PGMQ completion</strong><span>delete, archive, or dead-letter</span></div>
+  <div class="flow-node"><strong>PGMQ completion</strong><span>delete or archive</span></div>
 </div>
 
 ## Runtime ownership
@@ -21,14 +21,14 @@ Configuration defines queues. Each queue creates one or more workers according t
 
 ## Processing boundary
 
-The relay does not run a distributed transaction across PostgreSQL and the broker:
+Normal read modes use separate operations in PostgreSQL and the broker.
 
 1. PGMQ marks fetched rows invisible for the visibility timeout.
 2. The relay publishes the transformed batch.
 3. The broker reports success.
 4. The relay deletes or archives successful source rows.
 
-A crash between steps 3 and 4 creates a duplicate after the visibility timeout. See [Delivery Guarantees](./delivery-semantics.md).
+A crash between steps 3 and 4 can cause duplicate delivery. The optional `pop` mode skips step 4 because it removes rows in step 1. See [Delivery Guarantees](./delivery-semantics.md).
 
 ## Failure isolation
 

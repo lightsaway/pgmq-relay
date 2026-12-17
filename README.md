@@ -5,16 +5,9 @@
 
 PGMQ Relay moves messages from PostgreSQL queues managed by [PGMQ](https://github.com/pgmq/pgmq) to Kafka, RabbitMQ, or NATS.
 
-It is designed for transactional-outbox and queue-bridging workloads that need:
+Use it as a transactional outbox by writing a business change and a PGMQ message in the same PostgreSQL transaction. Once that transaction commits, the relay publishes the message to the configured broker.
 
-- at-least-once delivery for normal fetch modes
-- per-queue broker routing and worker parallelism
-- Kafka transactions, RabbitMQ publisher confirms, and NATS/JetStream acknowledgements
-- grouped FIFO and long-poll PGMQ reads
-- transformation dead-letter queues
-- Prometheus metrics, health, and readiness endpoints
-
-Full documentation: <https://lightsaway.github.io/pgmq-relay/>
+[Documentation](https://lightsaway.github.io/pgmq-relay/) · [Install](https://lightsaway.github.io/pgmq-relay/install.html) · [Releases](https://github.com/lightsaway/pgmq-relay/releases/latest)
 
 ## Architecture
 
@@ -29,30 +22,28 @@ flowchart LR
     RabbitMQ[RabbitMQ]
     NATS[NATS / JetStream]
     Complete[Delete or archive]
-    DLQ[Transformation DLQ]
+    DLQ[Optional PGMQ dead-letter queue]
 
     Supervisor -->|owns lifecycle| Workers
     PGMQ -->|fetch batch| Workers
     Workers --> Transform
     Transform -->|valid messages| Broker
     Transform -->|invalid messages| DLQ
+    DLQ -->|write succeeded| Complete
     Broker --> Kafka
     Broker --> RabbitMQ
     Broker --> NATS
     Kafka -->|acknowledged IDs| Complete
     RabbitMQ -->|publisher confirms| Complete
-    NATS -->|server acknowledgement| Complete
+    NATS -->|flush or JetStream acknowledgement| Complete
     Complete --> PGMQ
 ```
 
-Workers are supervised service tasks. Source messages are completed only after
-the destination broker acknowledges them, except in destructive `pop` mode.
-
 ## Delivery model
 
-The relay publishes a message before deleting or archiving it in PGMQ. A crash between broker acknowledgement and PGMQ completion causes redelivery, so downstream consumers must be idempotent.
+In normal read modes, workers delete or archive only messages successfully published or written to a configured dead-letter queue. If completion fails, workers back off and the rows can be delivered again after the visibility timeout. Use a stable event ID to deduplicate deliveries.
 
-`fetch_mode = "pop"` is different: PGMQ removes the message before delivery, so failures can lose messages.
+Core NATS flushes the connection without persisting messages. Use JetStream for durable acknowledgements. The optional `pop` mode removes messages before publishing and requires a dead-letter queue. A crash can still lose messages.
 
 Read [Delivery Guarantees](https://lightsaway.github.io/pgmq-relay/delivery-semantics.html) before using the relay for critical data.
 
@@ -61,7 +52,7 @@ Read [Delivery Guarantees](https://lightsaway.github.io/pgmq-relay/delivery-sema
 ```bash
 git clone https://github.com/lightsaway/pgmq-relay.git
 cd pgmq-relay
-docker compose up -d
+docker compose up -d --wait
 docker compose ps
 curl --fail http://127.0.0.1:9090/ready
 ```
@@ -98,27 +89,15 @@ pgmq-relay --config config.toml --validate-config
 
 See the [configuration guide](https://lightsaway.github.io/pgmq-relay/configuration.html) and broker pages for production settings.
 
-## Build
+## Install
+
+Download a [Linux or macOS archive](https://github.com/lightsaway/pgmq-relay/releases/latest) or pull the Linux container image for AMD64 or ARM64.
 
 ```bash
-docker build -t pgmq-relay:local .
+docker pull ghcr.io/lightsaway/pgmq-relay:0.2.7
 ```
 
-Source:
-
-```bash
-cargo build --release --locked
-./target/release/pgmq-relay --config config.toml
-```
-
-The release workflow will publish images to `ghcr.io/lightsaway/pgmq-relay`, plus release archives, checksums, and attestations after the first version tag is created.
-
-Stable releases publish `latest`, but production deployments should pin an exact version:
-
-```bash
-docker pull ghcr.io/lightsaway/pgmq-relay:latest
-docker pull ghcr.io/lightsaway/pgmq-relay:0.1.0
-```
+See the [installation guide](https://lightsaway.github.io/pgmq-relay/install.html) for checksums, configuration and source builds.
 
 ## Development
 

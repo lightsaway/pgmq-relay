@@ -6,21 +6,17 @@
 docker run -d \
   --name pgmq-relay \
   --restart unless-stopped \
-  -p 9090:9090 \
+  -p 127.0.0.1:9090:9090 \
   -e RUST_LOG=pgmq_relay=info \
   -e LOG_FORMAT=json \
   -v /etc/pgmq-relay/config.toml:/etc/pgmq-relay/config.toml:ro \
   -v /etc/pgmq-relay/certs:/certs:ro \
-  pgmq-relay:local
+  ghcr.io/lightsaway/pgmq-relay:0.2.7
 ```
 
-Replace `pgmq-relay:local` with a fixed GHCR release tag after the project publishes its first versioned release:
+The release image runs as UID and GID 10001. Grant this user read access to the mounted configuration and any certificates. Adjust the certificate mount to match your broker settings. Pin a version or image digest for reproducible rollbacks.
 
-```text
-ghcr.io/lightsaway/pgmq-relay:0.1.0
-```
-
-Do not deploy `latest` when reproducible rollback matters.
+The image uses `scratch` and has no shell or HTTP client. Configure probes from outside the container.
 
 ## Kubernetes probe example
 
@@ -39,7 +35,7 @@ Do not use `/health` as the readiness probe. It intentionally reports process li
 
 ## Shutdown
 
-The relay handles Ctrl+C/SIGINT and attempts coordinated shutdown:
+The relay handles Ctrl+C (SIGINT) and, on Unix, SIGTERM. It lets workers finish in-flight batches up to the shutdown deadline.
 
 ```bash
 pgmq-relay --config config.toml --shutdown-timeout 30

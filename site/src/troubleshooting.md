@@ -75,8 +75,8 @@ Long-poll fetch modes intentionally wait up to `max_poll_seconds`. A slow-query 
 
 ## Container reports unhealthy
 
-Probe `127.0.0.1`, not `localhost`, when the listener binds IPv4:
+With port 9090 published locally, check the IPv4 listener from the Docker host. The release image has no shell or HTTP client.
 
 ```bash
-wget -qO- http://127.0.0.1:9090/health
+curl --fail http://127.0.0.1:9090/health
 ```

@@ -7,7 +7,7 @@ The repository Compose stack starts PostgreSQL with PGMQ, Redpanda, RabbitMQ, NA
 ```bash
 git clone https://github.com/lightsaway/pgmq-relay.git
 cd pgmq-relay
-docker compose up -d
+docker compose up -d --wait
 docker compose ps
 ```
 
@@ -35,7 +35,7 @@ Ready
 | `notifications` | `pgmq.relay` exchange | RabbitMQ | Delete |
 | `logs` | `logs.system` | NATS | Archive |
 
-The exact configuration is in `docker/config-docker.toml`.
+On first startup, the database loads sample messages. The continuous test sender is disabled by default. The exact configuration is in `docker/config-docker.toml`.
 
 ## Local interfaces
 

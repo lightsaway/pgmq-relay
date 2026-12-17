@@ -41,5 +41,5 @@ PGMQ dead-letter messages receive:
 |---|---|
 | `x-dead-letter-source-queue` | Original queue |
 | `x-dead-letter-msg-id` | Original PGMQ ID |
-| `x-dead-letter-error` | Transformation error |
-| `x-dead-letter-original-headers` | Serialized original headers, when present |
+| `x-dead-letter-error` | Transformation or pop-mode delivery error |
+| `x-dead-letter-original-headers` | Original JSON headers, when present |

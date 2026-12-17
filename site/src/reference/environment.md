@@ -27,29 +27,23 @@ Environment variables provide defaults only when the corresponding TOML field is
 | `PGMQ_RELAY_DEFAULT_MAX_POLL_SECONDS` | `5` | `queues.max_poll_seconds` |
 | `PGMQ_RELAY_DEFAULT_POLL_INTERVAL_MS` | `100` | `queues.poll_interval_ms` |
 
-## Kafka
+## Broker defaults
+
+When loading TOML, the CLI reads broker defaults only for the fields listed below. Supply Kafka SASL and TLS settings and NATS credentials in a protected configuration file. The Rust library’s broker `Default` implementations have additional environment lookups that the TOML parser skips.
+
+### Kafka
 
 | Variable | TOML field |
 |---|---|
 | `PGMQ_RELAY_KAFKA_BOOTSTRAP_SERVERS` | `bootstrap_servers` |
-| `PGMQ_RELAY_KAFKA_SECURITY_PROTOCOL` | `security_protocol` |
-| `PGMQ_RELAY_KAFKA_SASL_MECHANISM` | `sasl_mechanism` |
-| `PGMQ_RELAY_KAFKA_SASL_USERNAME` | `sasl_username` |
-| `PGMQ_RELAY_KAFKA_SASL_PASSWORD` | `sasl_password` |
-| `PGMQ_RELAY_KAFKA_SSL_CA_LOCATION` | `ssl_ca_location` |
-| `PGMQ_RELAY_KAFKA_SSL_CERT_LOCATION` | `ssl_certificate_location` |
-| `PGMQ_RELAY_KAFKA_SSL_KEY_LOCATION` | `ssl_key_location` |
 
-## RabbitMQ and NATS
+### RabbitMQ and NATS
 
 | Variable | TOML field |
 |---|---|
 | `PGMQ_RELAY_RABBITMQ_URL` | RabbitMQ `url` |
 | `PGMQ_RELAY_RABBITMQ_ACK_TIMEOUT_MS` | RabbitMQ `ack_timeout_ms` |
 | `PGMQ_RELAY_NATS_URL` | NATS `url` |
-| `PGMQ_RELAY_NATS_USERNAME` | NATS `username` |
-| `PGMQ_RELAY_NATS_PASSWORD` | NATS `password` |
-| `PGMQ_RELAY_NATS_TOKEN` | NATS `token` |
 
 ## PGMQ completion resilience
 

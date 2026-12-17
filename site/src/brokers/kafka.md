@@ -47,16 +47,16 @@ The hostname strategy creates a stable transactional ID per worker. Stable IDs a
 
 `retries` is accepted for backward compatibility but no longer mapped to librdkafka's `retries` setting: idempotent producers manage send retries themselves, bounded by `message.timeout.ms`.
 
-Other strategies:
+To change the strategy, replace the `strategy` line with one of these alternatives.
 
 ```toml
 strategy = { type = "static", id = "relay-production" }
-strategy = { type = "random", prefix = "relay" }
+# strategy = { type = "random", prefix = "relay" }
 ```
 
 A static base is suffixed by worker name. Random IDs do not provide stable producer fencing across restarts.
 
-Both boolean forms are accepted: `transactions = true` enables transactions with default settings (equivalent to omitting the field), and disabling them for higher throughput is:
+You can also omit the transactions table and set a boolean in `[brokers.kafka]`. Use `true` for the defaults or disable transactions as shown below.
 
 ```toml
 transactions = false
@@ -66,7 +66,7 @@ Without transactions, each message delivery future is tracked independently. Suc
 
 ## Keys and ordering
 
-The extracted message key becomes the Kafka record key:
+Set the key field in `[[queues]]`. The extracted value becomes the Kafka record key.
 
 ```toml
 key_field = "tenant_id"

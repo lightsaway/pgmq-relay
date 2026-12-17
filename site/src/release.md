@@ -46,7 +46,7 @@ After the first image is published, set the GHCR package visibility appropriate 
    To select a minor, major, or prerelease version explicitly:
 
    ```bash
-   make create-next-tag VERSION=0.2.0
+   make create-next-tag VERSION=0.3.0
    ```
 
    The target requires a clean tracked worktree, updates `Cargo.toml` and
@@ -56,24 +56,14 @@ After the first image is published, set the GHCR package visibility appropriate 
 3. Push the release commit and tag:
 
    ```bash
-   git push origin HEAD v0.1.2
+   git push --atomic origin HEAD "v$(make --no-print-directory version)"
    ```
 
 The workflow rejects a tag whose commit does not contain the same version in
 `Cargo.toml`. This prevents the release tag, archive names, container tags, and
 compiled binary from disagreeing.
 
-If a mismatched tag was already pushed and the workflow failed, first commit
-the corrected Cargo version. Then replace the failed tag:
-
-```bash
-git tag -d v0.1.1
-git push origin :refs/tags/v0.1.1
-make release-tag
-git push origin v0.1.1
-```
-
-Do not move a tag after a successful release has published artifacts.
+If a release job fails, inspect its logs and rerun transient failures against the same tag. For changes to released code, create a new patch version. Never move a published tag.
 
 ## Published artifacts
 
@@ -92,11 +82,11 @@ The image repository is:
 ghcr.io/lightsaway/pgmq-relay
 ```
 
-For a stable `v0.1.0` tag, image tags include:
+For a stable `v0.2.7` tag, image tags include:
 
 ```text
-ghcr.io/lightsaway/pgmq-relay:0.1.0
-ghcr.io/lightsaway/pgmq-relay:0.1
+ghcr.io/lightsaway/pgmq-relay:0.2.7
+ghcr.io/lightsaway/pgmq-relay:0.2
 ghcr.io/lightsaway/pgmq-relay:0
 ghcr.io/lightsaway/pgmq-relay:latest
 ```

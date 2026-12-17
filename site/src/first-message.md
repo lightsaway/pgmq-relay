@@ -1,10 +1,19 @@
 # Send Your First Message
 
-This walkthrough uses the Compose stack and verifies the Kafka route.
+Start the [Compose stack](./quick-start.md) and run these commands from the repository root. The database initialization script sends sample events, so start a consumer at the end of the topic to skip existing records.
+
+## Watch for new events
+
+In the first terminal, start the consumer and leave it running.
+
+```bash
+docker compose exec -T redpanda \
+  rpk topic consume events.users --offset end
+```
 
 ## Publish to PGMQ
 
-Insert a uniquely identifiable message:
+In a second terminal, send one event to the `user_events` queue. Use a fresh event ID if you repeat the walkthrough.
 
 ```bash
 docker compose exec -T postgres \
@@ -19,18 +28,11 @@ PGMQ returns the source message ID.
 
 ## Verify Kafka delivery
 
-Consume the topic from Redpanda:
-
-```bash
-docker compose exec -T redpanda \
-  rpk topic consume events.users --offset start --num 10
-```
-
-Find the payload containing `"event_id":"docs-001"`. Its Kafka key should be `user-42`, because the Compose queue uses `key_field = "user_id"`.
+In the first terminal, find the event with ID `docs-001`. Its Kafka key should be `user-42` because the Compose queue uses `key_field = "user_id"`. Press Ctrl+C to stop the consumer.
 
 ## Verify PGMQ completion
 
-The source row should be gone:
+The relay deletes the row after Kafka confirms the publish. If the query returns one row, wait a moment and check again.
 
 ```bash
 docker compose exec -T postgres \
@@ -47,7 +49,7 @@ Expected result:
      0
 ```
 
-## Inspect relay evidence
+## Check the relay logs
 
 ```bash
 docker compose logs --since=5m pgmq-relay

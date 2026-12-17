@@ -38,11 +38,11 @@ Design exchange bindings for this behavior. If the configured key field is absen
 
 ## Publisher confirms
 
-Every publish channel enables RabbitMQ publisher confirms. A source message is completed only after a positive confirmation.
+The relay sets `mandatory = true` and waits for publisher confirms. RabbitMQ can acknowledge an unroutable message and return it to the publisher. The relay treats that return as a failure. Check queue bindings if publishes keep failing.
 
 `ack_timeout_ms` is one deadline for publishing and confirming the whole batch, not a per-message timeout.
 
-When the deadline expires, unresolved messages remain in PGMQ. RabbitMQ may already have accepted some of them, so a later retry can create duplicates.
+In normal read modes, unresolved messages remain in PGMQ when the deadline expires. RabbitMQ may already have accepted some of them, so a later retry can create duplicates.
 
 Set:
 

@@ -13,7 +13,7 @@ All fetch modes except `pop` use this sequence:
 
 If the relay crashes after publish succeeds but before PGMQ completion succeeds, the message becomes visible again and is published again.
 
-This is intentional at-least-once behavior. Consumers must support duplicates.
+If a delete or archive fails, the worker backs off before polling again. A partial broker failure leaves unacknowledged rows available for retry after the visibility timeout. Consumers must handle duplicates.
 
 ## Broker success boundaries
 
@@ -21,7 +21,7 @@ This is intentional at-least-once behavior. Consumers must support duplicates.
 |---|---|---|
 | Kafka transactions | Transaction commit succeeds | PGMQ completion is outside the Kafka transaction |
 | Kafka without transactions | Individual delivery future succeeds | Partial batch success is possible |
-| RabbitMQ | Publisher confirm succeeds | A timeout can leave acceptance uncertain |
+| RabbitMQ | Positive confirmation without an unroutable return | A timeout can leave acceptance uncertain |
 | Core NATS | Connection flush succeeds | Flush is not durable storage |
 | JetStream | Stream acknowledgement succeeds | The target stream must already exist and match the subject |
 
@@ -37,6 +37,8 @@ When transformation fails:
 
 - With `dead_letter_queue`, the original message is inserted into that PGMQ queue and the source row is completed.
 - Without `dead_letter_queue`, the source row remains and becomes visible after its timeout.
+
+Create the dead-letter queue before starting the relay. Validation rejects routes that lead back to their source, including cycles across multiple configured queues. If a dead-letter write fails in a normal read mode, the source row remains available for retry.
 
 The dead-letter operation preserves the original headers and adds diagnostic metadata. See [Message Headers](./reference/headers.md).
 

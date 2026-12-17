@@ -1,70 +1,58 @@
-# Install
+# Install PGMQ Relay
 
-PGMQ Relay can be built as a container or Rust binary. The release workflow is prepared to publish images and archives when a version tag is created, but the repository currently has no published version tag.
+To try the relay with local queues and brokers, follow the [Docker Compose quick start](./quick-start.md). To connect to existing services, choose a container or a binary below.
 
-## Build the container
+## Before you start
 
-Build the current checkout:
+- Create the source queues and any dead-letter queues in PostgreSQL. The Compose example uses PGMQ 1.11.1.
+- Make sure the relay can reach PostgreSQL and each configured broker. For JetStream, create a stream that covers the destination subject.
+- Save the [minimal configuration](./configuration.md#minimal-configuration) as `config.toml` and replace the example addresses and credentials. Use hostnames reachable from the relay.
 
-```bash
-git clone https://github.com/lightsaway/pgmq-relay.git
-cd pgmq-relay
-docker build -t pgmq-relay:local .
-```
+## Linux container
 
-Run the image with a configuration file mounted read-only:
+The [release image](https://github.com/lightsaway/pgmq-relay/pkgs/container/pgmq-relay) supports AMD64 and ARM64. Pin a version for deployment. The tags `latest`, `0` and `0.2` can change.
 
 ```bash
+image=ghcr.io/lightsaway/pgmq-relay:0.2.7
+docker pull "$image"
 docker run --rm \
-  --name pgmq-relay \
-  -p 9090:9090 \
   -v "$PWD/config.toml:/etc/pgmq-relay/config.toml:ro" \
-  pgmq-relay:local
+  "$image" pgmq-relay --config /etc/pgmq-relay/config.toml --validate-config
 ```
 
-## Published releases
+Validation checks local configuration. The relay checks configured dead-letter queues and broker connectivity at startup. See [Deploy](./deployment.md) to run the service.
 
-When a version tag is published, the release workflow creates:
+## Linux and macOS binaries
 
-- a multi-architecture GHCR image for Linux AMD64 and ARM64
-- Linux and macOS release archives
-- per-archive SHA-256 checksums
-- build attestations
+Choose an archive from [GitHub Releases](https://github.com/lightsaway/pgmq-relay/releases/latest) and download its matching `.sha256` file into the same directory.
 
-Images are published to:
+| System | Target |
+|---|---|
+| Linux, Intel or AMD 64-bit | `x86_64-unknown-linux-gnu` |
+| Linux, ARM64 | `aarch64-unknown-linux-gnu` |
+| macOS, Intel | `x86_64-apple-darwin` |
+| macOS, Apple silicon | `aarch64-apple-darwin` |
 
-```text
-ghcr.io/lightsaway/pgmq-relay
-```
-
-After the first stable release:
+For example, on Linux x86-64, run the following from the directory containing your downloads and configuration. Adjust the archive name for your platform. On macOS, use `shasum -a 256 -c` in place of `sha256sum -c`.
 
 ```bash
-# Convenience: newest stable release
-docker pull ghcr.io/lightsaway/pgmq-relay:latest
-
-# Production: exact immutable release
-docker pull ghcr.io/lightsaway/pgmq-relay:0.1.0
+archive=pgmq-relay-v0.2.7-x86_64-unknown-linux-gnu.tar.gz
+sha256sum -c "$archive.sha256" &&
+  tar -xzf "$archive" &&
+  "./${archive%.tar.gz}/pgmq-relay" --config config.toml --validate-config
 ```
 
-Stable releases also publish moving major/minor tags such as `0` and `0.1`. Prerelease tags such as `0.2.0-rc.1` do not update `latest`.
-
-Use an exact version in production. `latest`, major, and minor tags can move after a later release.
+After validation, run the same binary without `--validate-config`. The archive also includes an example configuration in its extracted directory.
 
 ## Build from source
 
-Building requires the Rust toolchain and native dependencies used by `librdkafka`.
+The repository pins Rust 1.96.0. Install a C/C++ toolchain, CMake, Make, Perl, pkg-config and libcurl development headers for the native dependencies.
 
 ```bash
 git clone https://github.com/lightsaway/pgmq-relay.git
 cd pgmq-relay
 cargo build --release --locked
-./target/release/pgmq-relay --config config.toml
+./target/release/pgmq-relay --config config.toml --validate-config
 ```
 
-## Runtime requirements
-
-- PostgreSQL with PGMQ `1.11.1` compatible functions
-- At least one configured destination broker
-- Existing source queues and any configured dead-letter queues
-- Network access from the relay to PostgreSQL and the broker
+To build a local Alpine image instead, run `docker build -t pgmq-relay:local .` from the checkout.
