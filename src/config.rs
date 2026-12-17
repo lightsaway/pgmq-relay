@@ -55,6 +55,9 @@ pub enum ConfigValidationError {
     #[error("Broker '{broker_name}' has invalid configuration: {reason}")]
     InvalidBrokerConfig { broker_name: String, reason: String },
 
+    #[error("Dead-letter routing cycle at queue '{queue_name}'")]
+    DeadLetterCycle { queue_name: String },
+
     #[error("Duplicate queue name: '{queue_name}'")]
     DuplicateQueueName { queue_name: String },
 
@@ -580,6 +583,33 @@ impl Config {
             self.validate_queue_config(queue)?;
         }
 
+        // Each queue has at most one outgoing route. Remove traversed edges so
+        // shared tails are checked only once, even for long chains.
+        let mut routes: HashMap<_, _> = self
+            .queues
+            .iter()
+            .filter_map(|queue| {
+                Some((
+                    queue.queue_name.as_str(),
+                    queue.dead_letter_queue.as_deref()?,
+                ))
+            })
+            .collect();
+        let mut path = std::collections::HashSet::new();
+        for queue in &self.queues {
+            path.clear();
+            let mut current = queue.queue_name.as_str();
+            while let Some(next) = routes.remove(current) {
+                path.insert(current);
+                if path.contains(next) {
+                    return Err(ConfigValidationError::DeadLetterCycle {
+                        queue_name: next.to_owned(),
+                    });
+                }
+                current = next;
+            }
+        }
+
         Ok(())
     }
 
@@ -929,6 +959,33 @@ mod tests {
         config.queues[0].dead_letter_queue = Some("test_queue_dlq".to_string());
 
         assert!(config.validate().is_ok());
+    }
+
+    #[test]
+    fn dead_letter_routes_reject_self_reference() {
+        let mut config = create_minimal_valid_config();
+        config.queues[0].dead_letter_queue = Some(config.queues[0].queue_name.clone());
+        assert!(matches!(
+            config.validate(),
+            Err(ConfigValidationError::DeadLetterCycle { .. })
+        ));
+    }
+
+    #[test]
+    fn dead_letter_routes_allow_chains_but_reject_cycles() {
+        let mut config = create_minimal_valid_config();
+        let mut retry = config.queues[0].clone();
+        retry.queue_name = "retry".into();
+        retry.dead_letter_queue = Some("quarantine".into());
+        config.queues[0].dead_letter_queue = Some(retry.queue_name.clone());
+        config.queues.push(retry);
+        config.validate().unwrap();
+
+        config.queues[1].dead_letter_queue = Some(config.queues[0].queue_name.clone());
+        assert!(matches!(
+            config.validate(),
+            Err(ConfigValidationError::DeadLetterCycle { .. })
+        ));
     }
 
     #[test]

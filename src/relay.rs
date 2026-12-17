@@ -479,7 +479,7 @@ impl RelayWorker {
         }
 
         let poll_start_time = Instant::now();
-        let queue_messages = self
+        let mut queue_messages = self
             .pgmq_client
             .poll_queue(
                 queue_config,
@@ -723,22 +723,15 @@ impl RelayWorker {
         // removed from the source queue, so transform failures left for retry are never
         // accidentally deleted.
         let completion_start_time = Instant::now();
-        let messages_to_complete = ids_to_complete.len();
+        // Reuse the polled batch so completion never deep-copies JSON payloads.
+        queue_messages
+            .messages
+            .retain(|m| ids_to_complete.contains(&m.msg_id));
+        let messages_to_complete = queue_messages.messages.len();
         if messages_to_complete > 0 {
-            let filtered_messages: Vec<_> = queue_messages
-                .messages
-                .iter()
-                .filter(|m| ids_to_complete.contains(&m.msg_id))
-                .cloned()
-                .collect();
-            let filtered_queue_messages = crate::pgmq_client::QueueMessages {
-                queue_name: queue_messages.queue_name.clone(),
-                messages: filtered_messages,
-            };
-
             match self
                 .pgmq_client
-                .complete_queue_messages(&filtered_queue_messages, queue_config)
+                .complete_queue_messages(&queue_messages, queue_config)
                 .await
             {
                 Ok(()) => {
@@ -775,6 +768,8 @@ impl RelayWorker {
                         completion_duration.as_secs_f64(),
                         messages_to_complete,
                     );
+                    // Back off instead of reporting a successful batch and polling again.
+                    return Err(send_error.unwrap_or(e));
                 }
             }
         }
@@ -894,3 +889,6 @@ mod tests {
         assert_eq!(error_backoff(base, 1), Duration::from_millis(10));
     }
 }
+
+#[cfg(test)]
+mod completion_tests;

@@ -173,7 +173,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_metrics_endpoint() {
-        crate::metrics_service::init_metrics().unwrap();
+        crate::metrics_service::test_metrics_service();
         let app = create_metrics_app(crate::health::HealthState::new());
 
         let response = app

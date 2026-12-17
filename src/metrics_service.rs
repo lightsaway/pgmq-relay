@@ -628,3 +628,12 @@ impl CircuitBreakerMetrics for GlobalCircuitBreakerMetrics {
             .inc();
     }
 }
+
+#[cfg(test)]
+pub(crate) fn test_metrics_service() -> std::sync::Arc<PrometheusMetricsService> {
+    use std::sync::Arc;
+    static SERVICE: OnceLock<Arc<PrometheusMetricsService>> = OnceLock::new();
+    SERVICE
+        .get_or_init(|| Arc::new(PrometheusMetricsService::new().unwrap()))
+        .clone()
+}

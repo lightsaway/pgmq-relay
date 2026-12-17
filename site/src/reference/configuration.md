@@ -34,7 +34,7 @@
 | `poll_interval_ms` | `100` | 1-1000 for polling modes |
 | `key_field` | `message_id` | Header first, then body; dot paths supported; broker-specific fallback when absent |
 | `archive_messages` | `false` | Archive instead of delete |
-| `dead_letter_queue` | none | Existing PGMQ queue (verified at startup); required when `fetch_mode = "pop"` |
+| `dead_letter_queue` | none | Required for `pop`. The queue must exist at startup. Dead-letter routes cannot lead back to the source, directly or through other configured queues. |
 | `parallelism` | `1` | At least 1 |
 | `poll_interval` | `250ms` | 10ms-30s |
 | `batch_size` | `10` | 1-1000 |
